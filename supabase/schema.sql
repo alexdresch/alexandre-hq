@@ -40,3 +40,7 @@ alter function public.touch() set search_path = '';
 alter function public.only_me() set search_path = '';
 revoke execute on function public.only_me() from public, anon, authenticated;
 revoke execute on function public.touch() from public, anon, authenticated;
+
+-- Newer Supabase projects don't expose new tables automatically: let signed-in users use it (row rules still apply).
+grant select, insert, update, delete on public.items to authenticated;
+revoke truncate, references, trigger on public.items from anon, authenticated;
