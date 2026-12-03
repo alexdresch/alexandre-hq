@@ -1,36 +1,42 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Alexandre HQ
 
-## Getting Started
+A personal operating system: job search, agenda, money and growth, run by AI agents and editable by hand.
 
-First, run the development server:
+## How it fits together
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```
+ Scheduled agents (Claude)                Website (Next.js on Vercel)
+ ─ Inbox sync, hourly 09–18 ─┐           ┌─ Home, Agenda, Matches, Applications,
+ ─ Scout, 07:22 and 13:10   ─┼─ Supabase ─┤  Network, Investments, Growth, Notes,
+ ─ Morning brief, 07:10      ─┤  (items)  │  Portfolio, Settings, How I built this
+ ─ Investment brief, 08:14   ─┘           └─ Signed out: demo with sample data
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- **One table**, `items`: every card on the site is a row with `col` (which list), `data` (its fields), `pos` (order) and `source` (`me` or an agent's name).
+- **Agents write through the Supabase connector** (SQL). They insert new rows and update only rows they own or the fields they are allowed to change.
+- **Your edits win.** Any row you edit gets `source = 'me'`; agents never overwrite those fields.
+- **Security:** row-level security means only your signed-in account can read or write rows. Sign-ups are locked to one email. The browser only ever holds the public (publishable) key.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+## Rules every agent follows
+1. Deduplicate before inserting (same `col` + company + role, or same title + date).
+2. Never delete rows; mark them (e.g. `status = 'skipped'`, `stage = 'No reply'`).
+3. Never change a row whose `source` is `me`, except the fields listed in its prompt (for example `stage` and `timeline` on applications when an email arrives).
+4. At the end of every run, upsert its line in `runs` (agent, time, ok / warning / failed, one-line note). Settings shows these, so a broken agent is visible the same day.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Where to look when something breaks
 
-## Learn More
+| Symptom | Where to look | Usual fix |
+|---|---|---|
+| Page shows "demo" when you expect your data | Sidebar bottom: Sign in | Sign in again with your email link |
+| An agent shows **Failed** in Settings | The note on that line | Ask Claude: "check the <agent> run" |
+| Nothing new from an agent for a day | Settings, last run time | Supabase project paused? Open the Supabase dashboard and restore it |
+| A number looks wrong | Click it: every card opens an edit panel | Fix by hand; agents won't overwrite it |
+| Something you want changed | Settings → Report a problem | Then tell Claude "check HQ feedback" |
 
-To learn more about Next.js, take a look at the following resources:
+## Setup (one time)
+1. Supabase → SQL Editor → paste `supabase/schema.sql` → Run.
+2. Supabase → Authentication → URL Configuration → Site URL = your Vercel URL.
+3. Vercel → import this repository → add the two variables from `.env.example` → Deploy.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Local development
+`npm install` then `npm run dev` with a `.env.local` copied from `.env.example`.
