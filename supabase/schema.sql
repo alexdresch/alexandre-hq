@@ -34,3 +34,9 @@ create trigger only_me before insert on auth.users for each row execute function
 
 -- Live updates: the page refreshes on its own when an agent writes.
 do $$ begin alter publication supabase_realtime add table public.items; exception when duplicate_object then null; end $$;
+
+-- Hardening (Supabase security advisor)
+alter function public.touch() set search_path = '';
+alter function public.only_me() set search_path = '';
+revoke execute on function public.only_me() from public, anon, authenticated;
+revoke execute on function public.touch() from public, anon, authenticated;
